@@ -1,11 +1,55 @@
 import pandas as pd
 import streamlit as st
-from engine import load_rules, infer, to_categories, ATTRIBUTES
 
 st.set_page_config(page_title="Software Architecture Advisor", page_icon="🏗️", layout="wide")
 
 # =====================================================================
-# 0) Language selector and helpers
+# 0) Inference engine (inlined so the app has no local imports)
+# =====================================================================
+ATTRIBUTES = [
+    "team_size", "traffic", "independent_scaling", "realtime",
+    "workload_pattern", "domain_complexity", "time_to_market",
+]
+
+
+def load_rules(path="architecture_rules_clean.csv"):
+    rules = pd.read_csv(path, dtype=str)
+    rules["priority"] = rules["priority"].astype(int)
+    return rules
+
+
+def rule_matches(rule, facts):
+    for attr in ATTRIBUTES:
+        condition = rule[attr]
+        if condition != "any" and facts.get(attr) != condition:
+            return False
+    return True
+
+
+def specificity(rule):
+    """Number of conditions a rule checks. Used as a tie-breaker."""
+    return sum(rule[a] != "any" for a in ATTRIBUTES)
+
+
+def infer(rules, facts):
+    fired = [r for _, r in rules.iterrows() if rule_matches(r, facts)]
+    fired.sort(key=lambda r: (r["priority"], specificity(r)), reverse=True)
+    return fired
+
+
+def to_categories(developers, rps):
+    if developers <= 5:
+        team = "small"
+    elif developers <= 20:
+        team = "medium"
+    else:
+        team = "large"
+    traffic = "low" if rps < 100 else "high"
+    return team, traffic
+
+
+# =====================================================================
+# 1) Language selector and helpers
 # =====================================================================
 LANG_CHOICE = st.sidebar.radio("Language / اللغة", ["English", "العربية"], horizontal=True)
 LANG = "ar" if LANG_CHOICE == "العربية" else "en"
@@ -31,17 +75,12 @@ def T(en, ar):
 
 
 def pick(pair):
-    """Pick the Arabic or English item from an (en, ar) tuple."""
+    """Pick the English or Arabic item from an (en, ar) tuple."""
     return pair[1] if LANG == "ar" else pair[0]
 
 
-def ltr(text):
-    """Wrap an English term so it stays left-to-right inside Arabic sentences."""
-    return f'<bdi dir="ltr">{text}</bdi>'
-
-
 # =====================================================================
-# 1) Input features (keys match the columns in architecture_rules_clean.csv)
+# 2) Input features (keys match the columns in architecture_rules_clean.csv)
 # =====================================================================
 FEATURES = {
     "team_size": {
@@ -117,7 +156,7 @@ FEATURES = {
 DRIVER_ATTRIBUTES = [a for a in ATTRIBUTES if a not in ("team_size", "traffic")]
 
 # =====================================================================
-# 2) Architecture knowledge (both languages)
+# 3) Architecture knowledge (both languages)
 # =====================================================================
 ARCH_AR_NAME = {
     "Monolith": "تطبيق متكامل واحد",
@@ -257,7 +296,6 @@ ARCH = {
     },
 }
 
-# Plain-language explanations for non-technical readers
 SIMPLE = {
     "Monolith": {
         "en": {
@@ -321,7 +359,6 @@ SIMPLE = {
     },
 }
 
-# Architecture diagrams (labels kept in English for Graphviz reliability)
 DIAGRAMS = {
     "Monolith": 'digraph G { rankdir=LR; node [shape=box, style=rounded];'
                 ' subgraph cluster_app { label="One deployable app"; UI; Orders; Catalog; }'
@@ -357,7 +394,7 @@ def simple_text(name):
 
 
 # =====================================================================
-# 3) Example projects
+# 4) Example projects
 # =====================================================================
 PRESETS = [
     {"label": ("— Choose an example —", "— اختر مثالاً —"), "values": None},
@@ -415,7 +452,7 @@ def apply_preset():
 
 
 # =====================================================================
-# 4) Knowledge base (loaded through engine.py)
+# 5) Knowledge base
 # =====================================================================
 @st.cache_data
 def get_rules():
@@ -426,7 +463,7 @@ rules = get_rules()
 
 
 # =====================================================================
-# 5) Analysis helpers
+# 6) Analysis helpers
 # =====================================================================
 def what_if(facts, best_arch):
     """Single-attribute changes that would change the top recommendation."""
@@ -476,7 +513,7 @@ def build_report(meta, facts, fired):
     lines += [
         "",
         f"## {T('Recommendation', 'التوصية')}",
-        f"**{arch_name(best['architecture'])}**",
+        f"**{best['architecture']}**",
         "",
         f"{T('Reason', 'السبب')}: {best['reason']}",
         f"{T('Source', 'المرجع')}: {best['source']}",
@@ -498,7 +535,7 @@ def build_report(meta, facts, fired):
 
 
 # =====================================================================
-# 6) Pages
+# 7) Pages
 # =====================================================================
 def render_home():
     st.title("🏗️ " + T("Software Architecture Advisor", "مستشار البنية البرمجية"))
@@ -774,7 +811,7 @@ def render_glossary():
 
 
 # =====================================================================
-# 7) Navigation
+# 8) Navigation
 # =====================================================================
 PAGES = [
     T("🏠 Home", "🏠 الرئيسية"),
