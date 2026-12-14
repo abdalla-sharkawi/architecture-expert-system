@@ -13,7 +13,7 @@ ATTRIBUTES = [
 
 
 def load_rules(path="architecture_rules_clean.csv"):
-    rules = pd.read_csv(path, dtype=str)
+    rules = pd.read_csv(path, dtype=str).apply(lambda col: col.str.strip())
     rules["priority"] = rules["priority"].astype(int)
     return rules
 
@@ -368,7 +368,7 @@ DIAGRAMS = {
                 ' subgraph cluster_app { label="One deployable app"; Catalog; Orders; Payments; }'
                 ' Orders -> Payments [label="public API"]; Catalog -> Orders [label="public API"]; }',
     "Layered": 'digraph G { rankdir=TB; node [shape=box, style=rounded];'
-               ' Presentation -> Business -> Data -> DB [shape=cylinder]; }',
+               ' DB [shape=cylinder]; Presentation -> Business -> Data -> DB; }',
     "Microservices": 'digraph G { rankdir=LR; node [shape=box, style=rounded];'
                      ' GW [label="API Gateway"]; GW -> Accounts; GW -> Video; GW -> Recs;'
                      ' Accounts -> DB1 [label="own DB"]; Video -> DB2 [label="own DB"]; Recs -> DB3 [label="own DB"]; }',
@@ -485,7 +485,7 @@ def build_ranking(fired):
         best_per_arch.setdefault(r["architecture"], r)
     cols = [T("Architecture", "المعمارية"), T("Priority", "الأولوية"), T("Rule", "القاعدة"), T("Reason", "السبب")]
     df = pd.DataFrame(
-        [[arch, int(r["priority"]), r["rule_id"], r["reason"]] for arch, r in best_per_arch.items()],
+        [[arch_name(arch), int(r["priority"]), r["rule_id"], r["reason"]] for arch, r in best_per_arch.items()],
         columns=cols,
     )
     return df.sort_values(cols[1], ascending=False).reset_index(drop=True), cols
@@ -628,13 +628,15 @@ def render_advisor():
                              placeholder=T("e.g. Campus Food Delivery", "مثال: تطبيق توصيل طعام للجامعة"))
         description = st.text_area(T("Describe your project", "صف مشروعك"), key="in_desc", height=100,
                                    placeholder=T("What does it do? Who uses it?", "ماذا يفعل؟ ومن يستخدمه؟"))
+        st.session_state.setdefault("in_dev", 4)
+        st.session_state.setdefault("in_rps", 20)
         c1, c2 = st.columns(2)
         developers = c1.number_input(T("Number of developers", "عدد المطورين"), min_value=1, max_value=500,
-                                     value=4, step=1, key="in_dev",
+                                     step=1, key="in_dev",
                                      help=T("Up to 5 = small, 6–20 = medium, more than 20 = large.",
                                             "حتى 5 = صغير، 6–20 = متوسط، أكثر من 20 = كبير."))
         rps = c2.number_input(T("Peak requests per second", "أقصى عدد طلبات في الثانية"), min_value=0,
-                              max_value=1_000_000, value=20, step=10, key="in_rps",
+                              max_value=1_000_000, step=10, key="in_rps",
                               help=T("Under 100 = low, 100 or more = high.", "أقل من 100 = منخفض، 100 أو أكثر = مرتفع."))
 
         st.subheader(T("Step 2: Architecture drivers", "الخطوة 2: محركات القرار المعماري"))
