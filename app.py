@@ -1,3 +1,4 @@
+from pathlib import Path
 import pandas as pd
 import streamlit as st
 import streamlit.components.v1 as components
@@ -27,7 +28,6 @@ BLUEPRINT_BG_SVG = (
     "</defs>"
     "<rect width='1600' height='900' fill='url(%23bg)'/>"
     "<rect width='1600' height='900' fill='url(%23grid)'/>"
-    # Top-Right Isometric Architecture Cluster
     "<g stroke='%2338bdf8' stroke-opacity='0.22' stroke-width='1.4' fill='%230f2544' fill-opacity='0.35'>"
     "<polygon points='1360,120 1410,95 1460,120 1410,145'/>"
     "<polygon points='1360,120 1410,145 1410,195 1360,170'/>"
@@ -49,7 +49,6 @@ BLUEPRINT_BG_SVG = (
     "<polygon points='1390,265 1435,240 1480,265 1435,290' fill='none'/>"
     "<line x1='1390' y1='265' x2='1480' y2='265'/><line x1='1435' y1='240' x2='1435' y2='290'/>"
     "</g>"
-    # Bottom-Left Isometric Architecture Cluster
     "<g stroke='%2338bdf8' stroke-opacity='0.22' stroke-width='1.4' fill='%230f2544' fill-opacity='0.35'>"
     "<ellipse cx='160' cy='610' rx='28' ry='12'/>"
     "<path d='M132,610 L132,655 A28,12 0 0,0 188,655 L188,610'/>"
@@ -92,7 +91,6 @@ def inject_lobby_theme(is_rtl: bool):
     st.markdown(
         f"""
         <style>
-        /* Full-screen isometric blueprint backdrop */
         [data-testid="stAppViewContainer"] {{
             background-color: #081224 !important;
             background-image: url("{BLUEPRINT_BG_SVG}") !important;
@@ -104,7 +102,6 @@ def inject_lobby_theme(is_rtl: bool):
             background: transparent !important;
         }}
 
-        /* Sleek dark translucent sidebar */
         [data-testid="stSidebar"] {{
             background: linear-gradient(180deg, rgba(11, 22, 41, 0.94) 0%, rgba(8, 17, 33, 0.96) 100%) !important;
             backdrop-filter: blur(18px);
@@ -114,13 +111,13 @@ def inject_lobby_theme(is_rtl: bool):
             color: #e2e8f0;
         }}
 
-        /* Language Segmented Pill Toggle in Sidebar */
-        [data-testid="stSidebar"] div[data-testid="stRadio"]:first-of-type div[role="radiogroup"] {{
+        /* Language Segmented Pill Toggle */
+        [data-testid="stSidebar"] div[role="radiogroup"][aria-label*="Language"] {{
             display: flex;
             gap: 0.45rem;
             direction: ltr !important;
         }}
-        [data-testid="stSidebar"] div[data-testid="stRadio"]:first-of-type div[role="radiogroup"] > label {{
+        [data-testid="stSidebar"] div[role="radiogroup"][aria-label*="Language"] > label {{
             flex: 1;
             justify-content: center;
             background: rgba(23, 37, 64, 0.85);
@@ -130,22 +127,22 @@ def inject_lobby_theme(is_rtl: bool):
             cursor: pointer;
             transition: all 0.2s ease;
         }}
-        [data-testid="stSidebar"] div[data-testid="stRadio"]:first-of-type div[role="radiogroup"] > label > div:first-child {{
+        [data-testid="stSidebar"] div[role="radiogroup"][aria-label*="Language"] > label > div:first-child {{
             display: none !important;
         }}
-        [data-testid="stSidebar"] div[data-testid="stRadio"]:first-of-type div[role="radiogroup"] > label:has(input:checked) {{
+        [data-testid="stSidebar"] div[role="radiogroup"][aria-label*="Language"] > label:has(input:checked) {{
             background: rgba(30, 58, 95, 0.95) !important;
             border-color: #38bdf8 !important;
             box-shadow: 0 0 12px rgba(56, 189, 248, 0.22);
         }}
 
         /* Sidebar Navigation Pills with Glowing Cyan Active State */
-        [data-testid="stSidebar"] div[data-testid="stRadio"]:nth-of-type(2) div[role="radiogroup"] {{
+        [data-testid="stSidebar"] div[role="radiogroup"][aria-label*="Navigation"] {{
             display: flex;
             flex-direction: column;
             gap: 0.35rem;
         }}
-        [data-testid="stSidebar"] div[data-testid="stRadio"]:nth-of-type(2) div[role="radiogroup"] > label {{
+        [data-testid="stSidebar"] div[role="radiogroup"][aria-label*="Navigation"] > label {{
             width: 100%;
             background: transparent;
             border: 1px solid transparent;
@@ -154,19 +151,19 @@ def inject_lobby_theme(is_rtl: bool):
             cursor: pointer;
             transition: all 0.2s ease;
         }}
-        [data-testid="stSidebar"] div[data-testid="stRadio"]:nth-of-type(2) div[role="radiogroup"] > label:hover {{
+        [data-testid="stSidebar"] div[role="radiogroup"][aria-label*="Navigation"] > label:hover {{
             background: rgba(30, 41, 59, 0.55);
             border-color: rgba(56, 189, 248, 0.25);
         }}
-        [data-testid="stSidebar"] div[data-testid="stRadio"]:nth-of-type(2) div[role="radiogroup"] > label > div:first-child {{
+        [data-testid="stSidebar"] div[role="radiogroup"][aria-label*="Navigation"] > label > div:first-child {{
             display: none !important;
         }}
-        [data-testid="stSidebar"] div[data-testid="stRadio"]:nth-of-type(2) div[role="radiogroup"] > label:has(input:checked) {{
+        [data-testid="stSidebar"] div[role="radiogroup"][aria-label*="Navigation"] > label:has(input:checked) {{
             background: linear-gradient(90deg, rgba(14, 165, 233, 0.28) 0%, rgba(56, 189, 248, 0.08) 100%) !important;
             border: 1px solid #38bdf8 !important;
             box-shadow: 0 0 18px rgba(56, 189, 248, 0.28), inset 0 0 10px rgba(56, 189, 248, 0.14) !important;
         }}
-        [data-testid="stSidebar"] div[data-testid="stRadio"]:nth-of-type(2) div[role="radiogroup"] > label:has(input:checked) p {{
+        [data-testid="stSidebar"] div[role="radiogroup"][aria-label*="Navigation"] > label:has(input:checked) p {{
             color: #38bdf8 !important;
             font-weight: 700 !important;
         }}
@@ -248,7 +245,6 @@ def inject_lobby_theme(is_rtl: bool):
             margin-inline-end: 0.4rem;
         }}
 
-        /* Dark Slate Form Inputs */
         div[data-testid="stTextInput"] input,
         div[data-testid="stNumberInput"] input,
         div[data-testid="stTextArea"] textarea {{
@@ -264,7 +260,6 @@ def inject_lobby_theme(is_rtl: bool):
             border-radius: 8px !important;
         }}
 
-        /* Vibrant Cyan Primary Action Button */
         div[data-testid="stFormSubmitButton"] > button {{
             background: linear-gradient(90deg, #38bdf8 0%, #0ea5e9 100%) !important;
             color: #051b2c !important;
@@ -350,7 +345,6 @@ def inject_lobby_theme(is_rtl: bool):
             border-radius: 7px;
         }}
 
-        /* General Glass Cards */
         .ui-card {{
             background: rgba(18, 32, 58, 0.74);
             border: 1px solid rgba(56, 189, 248, 0.24);
@@ -371,7 +365,6 @@ def inject_lobby_theme(is_rtl: bool):
             margin-bottom: 0.45rem;
         }}
 
-        /* Sidebar Bottom Recommended Card */
         .sidebar-rec-card {{
             background: linear-gradient(135deg, rgba(20, 38, 68, 0.88), rgba(14, 27, 50, 0.95));
             border: 1px solid rgba(56, 189, 248, 0.38);
@@ -400,7 +393,6 @@ def inject_lobby_theme(is_rtl: bool):
         unsafe_allow_html=True,
     )
 
-    # Subtle interactive cursor network pulses (non-blocking)
     components.html(
         """
         <script>
@@ -484,7 +476,10 @@ ATTRIBUTES = [
 
 
 def load_rules(path="architecture_rules_clean.csv"):
-    rules = pd.read_csv(path, dtype=str).apply(lambda col: col.str.strip())
+    csv_path = Path(path)
+    if not csv_path.exists():
+        csv_path = Path(__file__).resolve().parent / path
+    rules = pd.read_csv(csv_path, dtype=str).dropna(how="all").apply(lambda col: col.str.strip())
     rules["priority"] = rules["priority"].astype(int)
     return rules
 
@@ -919,7 +914,7 @@ DIAGRAMS = {
 
 
 def arch_name(name):
-    return f"{name} ({ARCH_AR_NAME[name]})" if LANG == "ar" else name
+    return f"{name} ({ARCH_AR_NAME[name]})" if LANG == "ar" and name in ARCH_AR_NAME else name
 
 
 def arch_text(name, key):
@@ -931,7 +926,7 @@ def simple_text(name):
 
 
 # =====================================================================
-# 5) Example Presets
+# 5) Example Presets (Safe Callback)
 # =====================================================================
 PRESETS = [
     {"label": ("— Choose an example project —", "— اختر مشروعاً نموذجياً —"), "values": None},
@@ -939,7 +934,6 @@ PRESETS = [
         "label": ("Online Store & Telehealth (Mid-size)", "متجر إلكتروني ومنصة صحية"),
         "values": {
             "in_name": ("Online Store & Telehealth", "متجر إلكتروني ومنصة صحية"),
-            "in_desc": ("Growing multi-workflow platform with spiky bursts and independent scaling.", "منصة متنامية متعددة الخدمات مع ذروات مفاجئة وتوسع مستقل."),
             "in_dev": 12, "in_rps": 250,
             "f_independent_scaling": "yes", "f_realtime": "yes",
             "f_workload_pattern": "spiky", "f_domain_complexity": "high", "f_time_to_market": "normal",
@@ -949,7 +943,6 @@ PRESETS = [
         "label": ("Clinic booking website (MVP)", "موقع حجز عيادة (نسخة أولية)"),
         "values": {
             "in_name": ("Clinic Booking", "حجز العيادة"),
-            "in_desc": ("A small website where patients book appointments.", "موقع صغير يحجز فيه المرضى مواعيدهم."),
             "in_dev": 3, "in_rps": 10,
             "f_independent_scaling": "no", "f_realtime": "no",
             "f_workload_pattern": "steady", "f_domain_complexity": "low", "f_time_to_market": "fast",
@@ -959,7 +952,6 @@ PRESETS = [
         "label": ("Image resize service (Serverless)", "خدمة تصغير الصور"),
         "values": {
             "in_name": ("Image Resizer", "مصغّر الصور"),
-            "in_desc": ("Resizes user uploads. Traffic jumps during events.", "يصغّر الصور المرفوعة. الحمل يرتفع أثناء الفعاليات."),
             "in_dev": 4, "in_rps": 300,
             "f_independent_scaling": "yes", "f_realtime": "no",
             "f_workload_pattern": "spiky", "f_domain_complexity": "low", "f_time_to_market": "fast",
@@ -969,7 +961,6 @@ PRESETS = [
         "label": ("Stock trading platform (Enterprise)", "منصة تداول أسهم"),
         "values": {
             "in_name": ("Trading Platform", "منصة التداول"),
-            "in_desc": ("Live prices, orders, and alerts for many users.", "أسعار حية وطلبات وتنبيهات لعدد كبير من المستخدمين."),
             "in_dev": 35, "in_rps": 800,
             "f_independent_scaling": "yes", "f_realtime": "yes",
             "f_workload_pattern": "steady", "f_domain_complexity": "high", "f_time_to_market": "normal",
@@ -979,9 +970,11 @@ PRESETS = [
 
 
 def apply_preset():
-    idx = st.session_state.get("preset_idx", 0)
-    values = PRESETS[idx]["values"]
-    if values:
+    idx = st.session_state.get("preset_idx")
+    if not isinstance(idx, int) or not (0 <= idx < len(PRESETS)):
+        return
+    values = PRESETS[idx].get("values")
+    if isinstance(values, dict):
         for key, value in values.items():
             if isinstance(value, tuple):
                 value = pick(value)
@@ -1072,11 +1065,13 @@ def build_report(meta, facts, fired):
         f"- **{T('Reason', 'السبب')}:** {best['reason']}",
         f"- **{T('Source', 'المرجع')}:** {best['source']}",
         f"- **{T('Rule', 'القاعدة')}:** {best['rule_id']} ({T('priority', 'الأولوية')} {best['priority']})",
-        f"- **{T('How it works', 'كيف تعمل')}:** {arch_text(arch, 'how_it_works')}",
-        f"- **{T('Recommended Tech Stack', 'التقنيات المقترحة')}:** {arch_text(arch, 'tech_stack')}",
-        "",
-        f"## {T('All Matching Rules', 'كل القواعد المنطبقة')}",
     ]
+    if arch in ARCH:
+        lines += [
+            f"- **{T('How it works', 'كيف تعمل')}:** {arch_text(arch, 'how_it_works')}",
+            f"- **{T('Recommended Tech Stack', 'التقنيات المقترحة')}:** {arch_text(arch, 'tech_stack')}",
+        ]
+    lines += ["", f"## {T('All Matching Rules', 'كل القواعد المنطبقة')}"]
     for r in fired:
         lines.append(f"- {r['architecture']} ({r['rule_id']}, {T('priority', 'الأولوية')} {r['priority']}): {r['reason']}")
     return "\n".join(lines)
@@ -1125,10 +1120,11 @@ def render_lobby_header():
 
 
 def render_advisor_workspace():
+    st.session_state.setdefault("preset_idx", 0)
     st.selectbox(
         T("Load an example project preset (optional)", "حمّل مشروعاً نموذجياً جاهزاً (اختياري)"),
         options=list(range(len(PRESETS))),
-        format_func=lambda i: pick(PRESETS[i]["label"]),
+        format_func=lambda i: pick(PRESETS[i]["label"]) if isinstance(i, int) and 0 <= i < len(PRESETS) else "",
         key="preset_idx",
         on_change=apply_preset,
     )
@@ -1144,7 +1140,6 @@ def render_advisor_workspace():
             unsafe_allow_html=True,
         )
 
-        # Row 1: Project Name, Developers, Peak RPS
         r1_c1, r1_c2, r1_c3 = st.columns([1.2, 1, 1])
         name = r1_c1.text_input(T("Project name", "اسم المشروع"), key="in_name")
         developers = r1_c2.number_input(
@@ -1158,7 +1153,6 @@ def render_advisor_workspace():
             help=T("< 100 = low, ≥ 100 = high.", "< 100 = منخفض، ≥ 100 = مرتفع."),
         )
 
-        # Row 2: 5 Architecture Drivers cleanly arranged
         d_cols = st.columns(5)
         selections = {}
         for i, attr in enumerate(DRIVER_ATTRIBUTES):
@@ -1203,8 +1197,8 @@ def render_advisor_workspace():
     arch = best["architecture"]
     ranking, rcols = build_ranking(fired)
     changes = what_if(facts, arch)
+    arch_icon = ARCH[arch]["icon"] if arch in ARCH else "❖"
 
-    # Build What-If pill HTML chips
     if changes:
         chips_html = "".join(
             f'<span class="whatif-chip">{pick(FEATURES[a]["label"])}: {pick(FEATURES[a]["options"][v])} → <strong>{na}</strong></span>'
@@ -1213,12 +1207,11 @@ def render_advisor_workspace():
     else:
         chips_html = f'<span class="whatif-chip">{T("Stable across all single-attribute changes", "التوصية مستقرة")}</span>'
 
-    # Emerald Recommendation Banner Card (matching mockup bottom card)
     st.markdown(
         f"""
         <div class="rec-emerald-card">
             <div class="rec-header-row">
-                <div class="rec-title">{ARCH[arch]['icon']} {T('Recommended Architecture', 'البنية الموصى بها')}: {arch_name(arch)}</div>
+                <div class="rec-title">{arch_icon} {T('Recommended Architecture', 'البنية الموصى بها')}: {arch_name(arch)}</div>
                 <div class="rec-priority">{T('Priority', 'الأولوية')}: {best['priority']}</div>
             </div>
             <div class="rec-reason">
@@ -1236,7 +1229,6 @@ def render_advisor_workspace():
         unsafe_allow_html=True,
     )
 
-    # Interactive Deep-Dive Tabs below the Emerald Recommendation Card
     tab_bp, tab_inf, tab_atoz, tab_rank = st.tabs([
         "❖ " + T("Architecture Blueprint", "مخطط البنية المعمارية"),
         "⑂ " + T("Inference Diagram", "مخطط الاستدلال"),
@@ -1245,19 +1237,20 @@ def render_advisor_workspace():
     ])
 
     with tab_bp:
-        c_diag, c_info = st.columns([1.4, 1])
-        with c_diag:
-            st.graphviz_chart(DIAGRAMS[arch], use_container_width=True)
-        with c_info:
-            st.markdown(
-                f"""<div class="ui-card">
-                <span class="ui-badge">{T("PATTERN SUMMARY", "ملخص النمط")}</span>
-                <p><strong>{T("In simple words", "بكلمات بسيطة")}:</strong> {simple_text(arch)['one_line']}</p>
-                <p><strong>{T("Analogy", "تشبيه مبسط")}:</strong> {simple_text(arch)['analogy']}</p>
-                <p><strong>{T("Tech Stack", "التقنيات المقترحة")}:</strong> <code>{arch_text(arch, 'tech_stack')}</code></p>
-                </div>""",
-                unsafe_allow_html=True,
-            )
+        if arch in DIAGRAMS:
+            c_diag, c_info = st.columns([1.4, 1])
+            with c_diag:
+                st.graphviz_chart(DIAGRAMS[arch], use_container_width=True)
+            with c_info:
+                st.markdown(
+                    f"""<div class="ui-card">
+                    <span class="ui-badge">{T("PATTERN SUMMARY", "ملخص النمط")}</span>
+                    <p><strong>{T("In simple words", "بكلمات بسيطة")}:</strong> {simple_text(arch)['one_line']}</p>
+                    <p><strong>{T("Analogy", "تشبيه مبسط")}:</strong> {simple_text(arch)['analogy']}</p>
+                    <p><strong>{T("Tech Stack", "التقنيات المقترحة")}:</strong> <code>{arch_text(arch, 'tech_stack')}</code></p>
+                    </div>""",
+                    unsafe_allow_html=True,
+                )
 
     with tab_inf:
         st.caption(T(
@@ -1267,21 +1260,22 @@ def render_advisor_workspace():
         st.graphviz_chart(build_inference_diagram(facts, fired), use_container_width=True)
 
     with tab_atoz:
-        st.markdown(f"### {ARCH[arch]['icon']} {arch_name(arch)} — {T('From A to Z', 'من الألف إلى الياء')}")
-        st.markdown(f"**1. {T('Core Concept', 'الفكرة الأساسية')}:** {arch_text(arch, 'description')}")
-        st.markdown(f"**2. {T('How It Works', 'آلية العمل')}:** {arch_text(arch, 'how_it_works')}")
-        c_left, c_right = st.columns(2)
-        with c_left:
-            st.markdown(f"**3. {T('Main Components', 'المكونات الرئيسية')}:**")
-            for comp in arch_text(arch, "components"):
-                st.markdown(f"- {comp}")
-            st.markdown(f"**4. {T('Tech Stack', 'التقنيات')}:** `{arch_text(arch, 'tech_stack')}`")
-        with c_right:
-            st.markdown(f"**5. {T('Implementation Roadmap', 'خطوات التنفيذ')}:**")
-            for idx_s, step in enumerate(arch_text(arch, "steps_to_build"), 1):
-                st.markdown(f"{idx_s}. {step}")
-        st.markdown(f"**6. {T('When to Use', 'متى تستخدمها')}:** {arch_text(arch, 'best_for')}")
-        st.markdown(f"**7. {T('When to Avoid', 'متى تتجنبها')}:** {arch_text(arch, 'when_to_avoid')}")
+        if arch in ARCH:
+            st.markdown(f"### {arch_icon} {arch_name(arch)} — {T('From A to Z', 'من الألف إلى الياء')}")
+            st.markdown(f"**1. {T('Core Concept', 'الفكرة الأساسية')}:** {arch_text(arch, 'description')}")
+            st.markdown(f"**2. {T('How It Works', 'آلية العمل')}:** {arch_text(arch, 'how_it_works')}")
+            c_left, c_right = st.columns(2)
+            with c_left:
+                st.markdown(f"**3. {T('Main Components', 'المكونات الرئيسية')}:**")
+                for comp in arch_text(arch, "components"):
+                    st.markdown(f"- {comp}")
+                st.markdown(f"**4. {T('Tech Stack', 'التقنيات')}:** `{arch_text(arch, 'tech_stack')}`")
+            with c_right:
+                st.markdown(f"**5. {T('Implementation Roadmap', 'خطوات التنفيذ')}:**")
+                for idx_s, step in enumerate(arch_text(arch, "steps_to_build"), 1):
+                    st.markdown(f"{idx_s}. {step}")
+            st.markdown(f"**6. {T('When to Use', 'متى تستخدمها')}:** {arch_text(arch, 'best_for')}")
+            st.markdown(f"**7. {T('When to Avoid', 'متى تتجنبها')}:** {arch_text(arch, 'when_to_avoid')}")
 
     with tab_rank:
         st.dataframe(ranking, hide_index=True, use_container_width=True)
@@ -1417,33 +1411,36 @@ PAGES = [
     "⛁   Knowledge Base (قاعدة المعرفة)",
     "ⓘ   Glossary (قاموس المصطلحات)",
 ]
-choice = st.sidebar.radio("", PAGES, index=1, label_visibility="collapsed")
+choice = st.sidebar.radio("Navigation", PAGES, index=1, label_visibility="collapsed")
 
 st.sidebar.markdown("<div style='height: 1.5rem;'></div>", unsafe_allow_html=True)
 
 active_result = st.session_state.get("result")
 if active_result and active_result.get("fired"):
     rec_arch = active_result["fired"][0]["architecture"]
+    rec_icon = ARCH[rec_arch]["icon"] if rec_arch in ARCH else "❖"
+    rec_ar = ARCH_AR_NAME.get(rec_arch, "")
     st.sidebar.markdown(
         f"""
         <div class="sidebar-rec-card">
             <div class="sidebar-rec-kicker">{T("RECOMMENDED ARCHITECTURE", "البنية الموصى بها")}</div>
-            <div class="sidebar-rec-value">{ARCH[rec_arch]['icon']} {rec_arch}<br/>
-            <span style="font-size:0.88rem; color:#cbd5e1; font-weight:500;">({ARCH_AR_NAME[rec_arch]})</span></div>
+            <div class="sidebar-rec-value">{rec_icon} {rec_arch}<br/>
+            <span style="font-size:0.88rem; color:#cbd5e1; font-weight:500;">({rec_ar})</span></div>
         </div>
         """,
         unsafe_allow_html=True,
     )
-    with st.sidebar.expander("▤  " + T("Full A–Z Guide", "شرح كامل من الألف للياء"), expanded=False):
-        st.markdown(f"**{T('What it is', 'ما هي')}:** {arch_text(rec_arch, 'description')}")
-        st.markdown(f"**{T('How it works', 'كيف تعمل')}:** {arch_text(rec_arch, 'how_it_works')}")
-        st.markdown(f"**{T('Components', 'المكونات')}:**")
-        for comp in arch_text(rec_arch, "components"):
-            st.markdown(f"- {comp}")
-        st.markdown(f"**{T('Tech Stack', 'التقنيات')}:** `{arch_text(rec_arch, 'tech_stack')}`")
-        st.markdown(f"**{T('Build Steps', 'خطوات التنفيذ')}:**")
-        for idx_s, step in enumerate(arch_text(rec_arch, "steps_to_build"), 1):
-            st.markdown(f"{idx_s}. {step}")
+    if rec_arch in ARCH:
+        with st.sidebar.expander("▤  " + T("Full A–Z Guide", "شرح كامل من الألف للياء"), expanded=False):
+            st.markdown(f"**{T('What it is', 'ما هي')}:** {arch_text(rec_arch, 'description')}")
+            st.markdown(f"**{T('How it works', 'كيف تعمل')}:** {arch_text(rec_arch, 'how_it_works')}")
+            st.markdown(f"**{T('Components', 'المكونات')}:**")
+            for comp in arch_text(rec_arch, "components"):
+                st.markdown(f"- {comp}")
+            st.markdown(f"**{T('Tech Stack', 'التقنيات')}:** `{arch_text(rec_arch, 'tech_stack')}`")
+            st.markdown(f"**{T('Build Steps', 'خطوات التنفيذ')}:**")
+            for idx_s, step in enumerate(arch_text(rec_arch, "steps_to_build"), 1):
+                st.markdown(f"{idx_s}. {step}")
 else:
     st.sidebar.markdown(
         f"""
