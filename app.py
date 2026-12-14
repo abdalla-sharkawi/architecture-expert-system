@@ -84,6 +84,11 @@ def inject_lobby_theme(is_rtl: bool):
             direction: rtl;
             text-align: right;
         }
+        [data-testid="stSidebar"] [data-testid="stExpander"],
+        [data-testid="stSidebar"] .sidebar-rec-card {
+            direction: rtl;
+            text-align: right;
+        }
         [data-testid="stMarkdownContainer"] code, .ltr-keep {
             direction: ltr !important;
             unicode-bidi: isolate;
@@ -536,7 +541,12 @@ def load_rules(path="architecture_rules_clean.csv"):
     csv_path = Path(path)
     if not csv_path.exists():
         csv_path = Path(__file__).resolve().parent / path
-    rules = pd.read_csv(csv_path, dtype=str).dropna(how="all").apply(lambda col: col.str.strip())
+    rules = (
+        pd.read_csv(csv_path, dtype=str)
+        .dropna(how="all")
+        .fillna("")
+        .apply(lambda col: col.str.strip())
+    )
     rules["priority"] = rules["priority"].astype(int)
     return rules
 
@@ -1135,7 +1145,7 @@ def build_report(meta, facts, fired):
 
 
 # =====================================================================
-# 7) Navigation List
+# 7) Navigation List & Safe Callback
 # =====================================================================
 PAGES = [
     "⌂   Home (الرئيسية)",
@@ -1145,6 +1155,10 @@ PAGES = [
     "ⓘ   Glossary (قاموس المصطلحات)",
 ]
 st.session_state.setdefault("nav_choice", PAGES[0])
+
+
+def _open_advisor():
+    st.session_state["nav_choice"] = PAGES[1]
 
 
 # =====================================================================
@@ -1249,13 +1263,12 @@ def render_home():
             unsafe_allow_html=True,
         )
 
-    if st.button(
+    st.button(
         "▶  " + T("Open Architecture Advisor", "ابدأ التحليل في المستشار"),
         type="primary",
         use_container_width=True,
-    ):
-        st.session_state["nav_choice"] = PAGES[1]
-        st.rerun()
+        on_click=_open_advisor,
+    )
 
 
 def render_advisor():
@@ -1342,13 +1355,13 @@ def render_advisor():
 
     best = fired[0]
     arch = best["architecture"]
-    ranking, rcols = build_ranking(fired)
+    ranking, _ = build_ranking(fired)
     changes = what_if(facts, arch)
     arch_icon = ARCH[arch]["icon"] if arch in ARCH else "❖"
 
     if changes:
         chips_html = "".join(
-            f'<span class="whatif-chip">{pick(FEATURES[a]["label"])}: {pick(FEATURES[a]["options"][v])} → <strong>{na}</strong></span>'
+            f'<span class="whatif-chip">{pick(FEATURES[a]["label"])}: {pick(FEATURES[a]["options"][v])} → <strong>{arch_name(na)}</strong></span>'
             for a, v, na in changes[:3]
         )
     else:
@@ -1417,12 +1430,18 @@ def render_advisor():
                 for comp in arch_text(arch, "components"):
                     st.markdown(f"- {comp}")
                 st.markdown(f"**4. {T('Tech Stack', 'التقنيات')}:** `{arch_text(arch, 'tech_stack')}`")
+                st.markdown(f"**5. {T('Strengths', 'المزايا')}:**")
+                for p in arch_text(arch, "pros"):
+                    st.markdown(f"- {p}")
             with c_right:
-                st.markdown(f"**5. {T('Implementation Roadmap', 'خطوات التنفيذ')}:**")
+                st.markdown(f"**6. {T('Implementation Roadmap', 'خطوات التنفيذ')}:**")
                 for idx_s, step in enumerate(arch_text(arch, "steps_to_build"), 1):
                     st.markdown(f"{idx_s}. {step}")
-            st.markdown(f"**6. {T('When to Use', 'متى تستخدمها')}:** {arch_text(arch, 'best_for')}")
-            st.markdown(f"**7. {T('When to Avoid', 'متى تتجنبها')}:** {arch_text(arch, 'when_to_avoid')}")
+                st.markdown(f"**7. {T('Trade-offs', 'العيوب والمقايضات')}:**")
+                for c in arch_text(arch, "cons"):
+                    st.markdown(f"- {c}")
+            st.markdown(f"**8. {T('When to Use', 'متى تستخدمها')}:** {arch_text(arch, 'best_for')}")
+            st.markdown(f"**9. {T('When to Avoid', 'متى تتجنبها')}:** {arch_text(arch, 'when_to_avoid')}")
 
     with tab_rank:
         st.dataframe(ranking, hide_index=True, use_container_width=True)
@@ -1463,11 +1482,26 @@ def render_encyclopedia_and_idea():
         unsafe_allow_html=True,
     )
 
-    st.markdown(f'<div class="section-step-title"><span>⑂</span>{T("Expert System Inference Architecture", "مخطط عمل محرك الاستدلال في المشروع")}</div>', unsafe_allow_html=True)
-    system_dot = 'digraph System { rankdir=LR; bgcolor="transparent"; node [shape=box, style="rounded,filled", fillcolor="#162642", fontcolor="#f8fafc", color="#38bdf8"]; edge [color="#94a3b8", fontcolor="#cbd5e1"]; User [label="User Inputs (7 Attributes)"]; KB [shape=cylinder, label="Knowledge Base (rules.csv)"]; Engine [fillcolor="#1e1b4b", label="Inference Engine (Match + Priority)"]; Explain [fillcolor="#0284c7", label="Explanation Facility (Graph + What-If + A-Z)"]; User -> Engine; KB -> Engine; Engine -> Explain; }'
+    st.markdown(
+        f'<div class="section-step-title"><span>⑂</span>{T("Expert System Inference Architecture", "مخطط عمل محرك الاستدلال في المشروع")}</div>',
+        unsafe_allow_html=True,
+    )
+    system_dot = (
+        'digraph System { rankdir=LR; bgcolor="transparent"; '
+        'node [shape=box, style="rounded,filled", fillcolor="#162642", fontcolor="#f8fafc", color="#38bdf8"]; '
+        'edge [color="#94a3b8", fontcolor="#cbd5e1"]; '
+        'User [label="User Inputs (7 Attributes)"]; '
+        'KB [shape=cylinder, label="Knowledge Base (rules.csv)"]; '
+        'Engine [fillcolor="#1e1b4b", label="Inference Engine (Match + Priority)"]; '
+        'Explain [fillcolor="#0284c7", label="Explanation Facility (Graph + What-If + A-Z)"]; '
+        'User -> Engine; KB -> Engine; Engine -> Explain; }'
+    )
     st.graphviz_chart(system_dot, use_container_width=True)
 
-    st.markdown(f'<div class="section-step-title"><span>❖</span>{T("All Six Architectures — Complete A–Z Encyclopedia", "شرح جميع البنى المعمارية الست — من الألف إلى الياء")}</div>', unsafe_allow_html=True)
+    st.markdown(
+        f'<div class="section-step-title"><span>❖</span>{T("All Six Architectures — Complete A–Z Encyclopedia", "شرح جميع البنى المعمارية الست — من الألف إلى الياء")}</div>',
+        unsafe_allow_html=True,
+    )
     summary_rows = []
     for name in ARCH:
         summary_rows.append({
