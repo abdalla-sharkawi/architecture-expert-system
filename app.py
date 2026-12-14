@@ -2,17 +2,16 @@ import pandas as pd
 import streamlit as st
 
 st.set_page_config(
-    page_title="Software Architecture Advisor | Rule-Based Expert System",
+    page_title="Software Architecture Advisor",
     page_icon="🏗️",
     layout="wide",
-    initial_sidebar_state="expanded",
 )
 
-# ---------- 1) Feature Definitions, Descriptions & Option Labels ----------
+# ---------- 1) Input Features ----------
 FEATURES = {
     "team_size": {
         "label": "1. Engineering Team Size",
-        "help": "Total number of developers working on the system. Larger teams often need decoupled codebases to avoid merge conflicts and coordination bottlenecks.",
+        "help": "Total number of developers working on the system. Larger teams often need decoupled codebases to avoid merge conflicts.",
         "options": {
             "small": "Small (1–5 developers)",
             "medium": "Medium (6–20 developers)",
@@ -29,7 +28,7 @@ FEATURES = {
     },
     "independent_scaling": {
         "label": "3. Independent Component Scaling",
-        "help": "Whether specific modules (e.g., video processing or checkout) need to scale independently from the rest of the application.",
+        "help": "Whether specific modules need to scale independently from the rest of the application.",
         "options": {
             "yes": "Yes — individual services must scale independently",
             "no": "No — scaling the entire app together is sufficient",
@@ -37,7 +36,7 @@ FEATURES = {
     },
     "realtime": {
         "label": "4. Real-Time / Event-Driven Needs",
-        "help": "Whether the system relies on instant streaming updates, live notifications, or asynchronous event pipelines.",
+        "help": "Whether the system relies on instant updates, live notifications, or asynchronous event pipelines.",
         "options": {
             "yes": "Yes — requires low-latency event streams or live updates",
             "no": "No — standard request/response workflows are fine",
@@ -45,15 +44,15 @@ FEATURES = {
     },
     "workload_pattern": {
         "label": "5. Traffic & Workload Pattern",
-        "help": "How predictable your traffic is over time. Spiky workloads benefit from elastic, pay-per-use infrastructure.",
+        "help": "How predictable your traffic is over time. Spiky workloads benefit from pay-per-use infrastructure.",
         "options": {
             "steady": "Steady / Predictable (consistent daily usage)",
-            "spiky": "Spiky / Unpredictable (flash sales, cron bursts, idle periods)",
+            "spiky": "Spiky / Unpredictable (flash sales, bursts, idle periods)",
         },
     },
     "domain_complexity": {
         "label": "6. Business Domain Complexity",
-        "help": "Number of distinct business workflows, rules, and bounded contexts within the software.",
+        "help": "Number of distinct business workflows, rules, and bounded contexts.",
         "options": {
             "low": "Low (straightforward CRUD, simple business rules)",
             "high": "High (complex workflows, multiple bounded contexts)",
@@ -63,56 +62,82 @@ FEATURES = {
         "label": "7. Target Time-to-Market",
         "help": "How urgently the initial version needs to launch.",
         "options": {
-            "fast": "Fast (MVP / rapid launch is top priority)",
-            "normal": "Normal (standard delivery timeline with room for upfront design)",
+            "fast": "Fast (MVP / rapid launch is the top priority)",
+            "normal": "Normal (standard timeline with room for upfront design)",
         },
     },
 }
-
 ATTRIBUTES = list(FEATURES.keys())
 
-# ---------- 2) Architecture Knowledge Cards ----------
-ARCHITECTURE_DETAILS = {
+# ---------- 2) Architecture Knowledge for the Lobby ----------
+ARCHITECTURES = {
     "Monolith": {
-        "description": "All features live in a single unified codebase and deployable unit, sharing one database and runtime.",
-        "pros": "Fastest development speed, simple local debugging, easy end-to-end testing, and low DevOps overhead.",
-        "cons": "Harder to scale individual components independently; large teams can run into merge conflicts over time.",
-        "stack": "Django / FastAPI, ASP.NET Core, Ruby on Rails, Laravel + PostgreSQL",
+        "icon": "🧱",
+        "summary": "One codebase, one deployable unit.",
+        "description": "All features live in a single application that is built and deployed together, usually sharing one database.",
+        "best_for": "Small teams, MVPs, and products with modest traffic where speed of delivery matters most.",
+        "pros": ["Simple to develop, test, and deploy", "Low operational overhead", "Easy debugging with one process"],
+        "cons": ["Code can become tangled as it grows", "Must scale the whole app even if one part is busy", "Long-term changes can slow down"],
+        "example": "A small booking website for a clinic, with one codebase and one database.",
     },
     "Modular Monolith": {
-        "description": "A single deployable application strictly organized into isolated, well-bounded internal modules with clear interfaces.",
-        "pros": "Combines monolith deployment simplicity with clean domain boundaries, making future microservice extraction easy.",
-        "cons": "Requires strong architectural discipline so modules do not bypass boundaries and share database tables directly.",
-        "stack": "ASP.NET Core (Vertical Slices), Spring Modulith, NestJS, Django Apps + PostgreSQL",
-    },
-    "Microservices": {
-        "description": "The system is split into small, independently deployable services organized around business capabilities, each owning its data.",
-        "pros": "Independent scaling, fault isolation, technology flexibility per service, and autonomous multi-team development.",
-        "cons": "High operational complexity (distributed tracing, network latency, eventual consistency, Kubernetes/orchestration).",
-        "stack": "Docker, Kubernetes, gRPC / REST, API Gateway, RabbitMQ / Kafka + Polyglot DBs",
-    },
-    "Event-Driven": {
-        "description": "Components communicate asynchronously by producing and consuming events through a central message broker or event stream.",
-        "pros": "Handles real-time data pipelines, decouples producers from consumers, and absorbs sudden traffic bursts smoothly.",
-        "cons": "Debugging distributed event flows is harder; requires idempotency and schema versioning.",
-        "stack": "Apache Kafka, RabbitMQ, AWS EventBridge, Redis Streams, Flink / Spark Streaming",
-    },
-    "Serverless": {
-        "description": "Application logic runs as stateless, ephemeral functions triggered by HTTP requests or cloud events, scaling automatically to zero.",
-        "pros": "Zero server management, automatic elasticity for spiky traffic, and pay-per-execution pricing.",
-        "cons": "Cold-start latency, vendor lock-in, and execution time limits for long-running tasks.",
-        "stack": "AWS Lambda, Azure Functions, Google Cloud Functions, Cloudflare Workers + DynamoDB",
+        "icon": "🧩",
+        "summary": "One deployable unit, with strict internal module boundaries.",
+        "description": "The application is still deployed as one unit, but it is divided into well-defined modules that communicate through explicit interfaces and do not reach into each other's data.",
+        "best_for": "Growing products and mid-sized teams that want clean structure without the cost of distributed systems.",
+        "pros": ["Clear boundaries that keep code maintainable", "Simple deployment, like a monolith", "Easy path to extract services later"],
+        "cons": ["Requires discipline to enforce boundaries", "Still scales as a single unit", "One shared database can become a bottleneck"],
+        "example": "An e-commerce platform with separate internal modules for catalog, orders, and payments.",
     },
     "Layered": {
-        "description": "Code is separated into horizontal technical tiers—typically Presentation, Business Logic, and Data Access layers.",
-        "pros": "Familiar structure, easy to onboard developers, and ideal for straightforward CRUD applications.",
-        "cons": "Changes often cut across all layers simultaneously, which can become rigid as business logic grows complex.",
-        "stack": "ASP.NET MVC, Spring Boot, Express.js + Relational Database (PostgreSQL / SQL Server)",
+        "icon": "🥞",
+        "summary": "Code is organized into horizontal layers.",
+        "description": "Typically presentation, business logic, and data access layers, where each layer only talks to the one directly below it.",
+        "best_for": "Traditional business applications and teams familiar with classic enterprise patterns.",
+        "pros": ["Familiar and easy to understand", "Clear separation of concerns", "Works well for simple domains"],
+        "cons": ["Layers can become rigid and slow to change", "Business logic may leak across layers", "Limited scalability for complex systems"],
+        "example": "An internal HR system with a web UI, a service layer for rules, and a database layer.",
+    },
+    "Microservices": {
+        "icon": "🔀",
+        "summary": "Many small services, each independently deployable.",
+        "description": "The system is split by business capability. Each service owns its own data, is deployed independently, and communicates over the network, usually through APIs.",
+        "best_for": "Large organizations with multiple teams that need independent scaling and release cycles.",
+        "pros": ["Teams can deploy independently", "Scale only the services that need it", "Technology choices can differ per service"],
+        "cons": ["High operational complexity", "Network failures and distributed data are hard", "Requires mature DevOps and monitoring"],
+        "example": "A streaming platform with separate services for accounts, video processing, and recommendations.",
+    },
+    "Event-Driven": {
+        "icon": "📡",
+        "summary": "Components communicate by producing and reacting to events.",
+        "description": "Services publish events to a message broker (such as Kafka or RabbitMQ), and other services consume them asynchronously. This enables real-time reactions and loose coupling.",
+        "best_for": "Real-time systems, notifications, streaming data, and workflows that react to changes as they happen.",
+        "pros": ["Loose coupling between producers and consumers", "Supports real-time and asynchronous processing", "Scales well with high event volumes"],
+        "cons": ["Harder to trace and debug event flows", "Eventual consistency can confuse users", "Requires careful event design and versioning"],
+        "example": "A ride-sharing app where a 'ride requested' event triggers driver matching, pricing, and notifications.",
+    },
+    "Serverless": {
+        "icon": "☁️",
+        "summary": "Functions run on managed cloud infrastructure, billed per execution.",
+        "description": "Code is split into functions triggered by events or requests. The cloud provider manages servers, scales automatically, and can scale to zero when idle.",
+        "best_for": "Spiky or unpredictable workloads, small teams, and teams that want to avoid managing servers.",
+        "pros": ["No server management", "Automatic scaling, including to zero", "Pay only for what runs"],
+        "cons": ["Vendor lock-in risk", "Cold-start latency", "Harder to test locally and to monitor"],
+        "example": "An image-resize service that runs only when users upload photos.",
     },
 }
 
+COMPARISON = pd.DataFrame([
+    {"Architecture": "Monolith", "Ideal Team": "Small", "Scaling": "Whole app", "Operational Complexity": "Low", "Deployment": "One unit", "Time-to-Market": "Fastest"},
+    {"Architecture": "Modular Monolith", "Ideal Team": "Small–Medium", "Scaling": "Whole app", "Operational Complexity": "Low–Medium", "Deployment": "One unit", "Time-to-Market": "Fast"},
+    {"Architecture": "Layered", "Ideal Team": "Small–Medium", "Scaling": "Whole app", "Operational Complexity": "Low", "Deployment": "One unit", "Time-to-Market": "Fast"},
+    {"Architecture": "Microservices", "Ideal Team": "Large", "Scaling": "Per service", "Operational Complexity": "High", "Deployment": "Many services", "Time-to-Market": "Slower"},
+    {"Architecture": "Event-Driven", "Ideal Team": "Medium–Large", "Scaling": "Per consumer", "Operational Complexity": "High", "Deployment": "Services + broker", "Time-to-Market": "Slower"},
+    {"Architecture": "Serverless", "Ideal Team": "Small–Medium", "Scaling": "Automatic per function", "Operational Complexity": "Medium", "Deployment": "Cloud functions", "Time-to-Market": "Fast"},
+])
 
-# ---------- 3) Load Knowledge Base (Cached) ----------
+
+# ---------- 3) Knowledge Base ----------
 @st.cache_data
 def load_rules():
     rules = pd.read_csv("architecture_rules_clean.csv", dtype=str)
@@ -140,89 +165,195 @@ def infer(facts):
     return fired
 
 
-def format_triggered_conditions(rule):
-    conditions = [
-        f"`{attr} = {rule[attr]}`"
-        for attr in ATTRIBUTES
-        if rule[attr] != "any"
-    ]
-    return ", ".join(conditions) if conditions else "Default fallback (all `any`)"
+def conditions_text(rule):
+    parts = [f"`{attr} = {rule[attr]}`" for attr in ATTRIBUTES if rule[attr] != "any"]
+    return ", ".join(parts) if parts else "default fallback"
 
 
-# ---------- 5) Sidebar Controls ----------
-with st.sidebar:
-    st.header("⚙️ Project Parameters")
-    st.caption("Configure your project constraints below. Hover over `?` for guidance.")
-
-    facts = {}
-    for attr in ATTRIBUTES:
-        meta = FEATURES[attr]
-        facts[attr] = st.selectbox(
-            label=meta["label"],
-            options=list(meta["options"].keys()),
-            format_func=lambda key, opts=meta["options"]: opts[key],
-            help=meta["help"],
-            key=attr,
-        )
-
-    st.divider()
-    st.info(f"📚 Loaded **{len(rules)}** expert rules from knowledge base.")
+def build_ranking(fired):
+    best_per_arch = {}
+    for r in fired:  # fired is sorted by priority, so the first match is the best
+        best_per_arch.setdefault(r["architecture"], r)
+    df = pd.DataFrame([
+        {
+            "Architecture": arch,
+            "Best Priority": int(r["priority"]),
+            "Rule": r["rule_id"],
+            "Reason": r["reason"],
+        }
+        for arch, r in best_per_arch.items()
+    ])
+    return df.sort_values("Best Priority", ascending=False).reset_index(drop=True)
 
 
-# ---------- 6) Full-Screen Main Workspace ----------
-st.title("🏗️ Software Architecture Advisor: Rule-Based Expert System")
-st.markdown(
-    "This rule-based expert system evaluates your engineering constraints from the sidebar and infers the "
-    "best-fit **software architecture pattern** using priority-weighted forward chaining."
-)
-
-fired = infer(facts)
-
-if not fired:
-    st.warning(
-        "⚠️ **No matching rule found** for this exact combination of inputs. "
-        "Consider adding a fallback rule (`priority = 1`, all `any`) to `architecture_rules_clean.csv`."
-    )
-else:
+def build_report(facts, fired):
     best = fired[0]
-    arch_name = best["architecture"]
-    details = ARCHITECTURE_DETAILS.get(arch_name, {})
+    lines = ["# Architecture Recommendation Report", "", "## Project Profile"]
+    for attr in ATTRIBUTES:
+        lines.append(f"- {FEATURES[attr]['label']}: {FEATURES[attr]['options'][facts[attr]]}")
+    lines += [
+        "",
+        "## Recommendation",
+        f"**{best['architecture']}**",
+        "",
+        f"Reason: {best['reason']}",
+        f"Source: {best['source']}",
+        f"Rule: {best['rule_id']} (priority {best['priority']})",
+        "",
+        "## All Matching Rules",
+    ]
+    for r in fired:
+        lines.append(f"- {r['architecture']} ({r['rule_id']}, priority {r['priority']}): {r['reason']}")
+    lines += [
+        "",
+        "---",
+        "This is a rule-based starting point for discussion, not a final architectural decision.",
+    ]
+    return "\n".join(lines)
 
-    # Top Recommendation Banner & Metrics
-    st.success(f"✅ **Recommended Architecture:** {arch_name}")
+
+# ---------- 5) Pages ----------
+def render_lobby():
+    st.title("🏗️ Software Architecture Advisor")
+    st.markdown(
+        "This expert system helps you choose a **software architecture pattern** for your project, "
+        "based on your team, traffic, and domain. It applies a knowledge base of rules drawn from "
+        "well-known references, and explains every decision it makes."
+    )
+
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Architecture patterns", len(ARCHITECTURES))
+    c2.metric("Decision rules", len(rules))
+    c3.metric("Profile questions", len(ATTRIBUTES))
+
+    st.subheader("How it works")
+    s1, s2, s3 = st.columns(3)
+    s1.markdown("**1. Describe your project**\n\nAnswer seven questions about team, traffic, and requirements.")
+    s2.markdown("**2. Run the engine**\n\nThe rules that match your profile are identified and ranked by priority.")
+    s3.markdown("**3. Understand the result**\n\nSee the recommendation, the reasoning, the alternatives, and download a report.")
+
+    st.subheader("The six architecture patterns")
+    st.caption("Expand any pattern to learn what it is, when it fits, and what it costs.")
+    for name, info in ARCHITECTURES.items():
+        with st.expander(f"{info['icon']} {name}: {info['summary']}"):
+            st.markdown(info["description"])
+            st.markdown(f"**Best for:** {info['best_for']}")
+            left, right = st.columns(2)
+            with left:
+                st.markdown("**Strengths**")
+                for p in info["pros"]:
+                    st.markdown(f"- {p}")
+            with right:
+                st.markdown("**Trade-offs**")
+                for c in info["cons"]:
+                    st.markdown(f"- {c}")
+            st.markdown(f"**Example:** {info['example']}")
+
+    st.subheader("Quick comparison")
+    st.dataframe(COMPARISON, hide_index=True, use_container_width=True)
+
+
+def render_advisor():
+    st.title("🔍 Architecture Advisor")
+    st.caption("Answer the seven questions, then run the inference engine.")
+
+    with st.form("advisor_form"):
+        cols = st.columns(2)
+        facts = {}
+        for i, attr in enumerate(ATTRIBUTES):
+            meta = FEATURES[attr]
+            with cols[i % 2]:
+                facts[attr] = st.selectbox(
+                    label=meta["label"],
+                    options=list(meta["options"].keys()),
+                    format_func=lambda key, opts=meta["options"]: opts[key],
+                    help=meta["help"],
+                    key=f"f_{attr}",
+                )
+        submitted = st.form_submit_button("🔍 Analyze", type="primary", use_container_width=True)
+
+    if submitted:
+        st.session_state["result"] = {"facts": facts, "fired": infer(facts)}
+
+    result = st.session_state.get("result")
+    if result is None:
+        st.info("Fill in your project profile and press **Analyze**.")
+        return
+
+    facts, fired = result["facts"], result["fired"]
+    if not fired:
+        st.warning(
+            "⚠️ No rule matches this exact profile. Add a rule to "
+            "`architecture_rules_clean.csv` that covers this combination."
+        )
+        return
+
+    best = fired[0]
+    info = ARCHITECTURES.get(best["architecture"], {})
+    ranking = build_ranking(fired)
+
+    st.success(f"{info.get('icon', '')} **Recommended architecture: {best['architecture']}**")
 
     m1, m2, m3 = st.columns(3)
-    m1.metric("Winning Rule", best["rule_id"])
-    m2.metric("Priority Weight", best["priority"])
-    m3.metric("Total Matching Rules", len(fired))
+    m1.metric("Top priority", int(best["priority"]))
+    m2.metric("Matching rules", len(fired))
+    m3.metric("Candidate architectures", len(ranking))
 
-    # Two-Column Explanation & Architecture Blueprint
-    left_col, right_col = st.columns([1.1, 1])
+    st.markdown(f"**Why this fits:** {best['reason']}")
+    st.markdown(f"**Source:** *{best['source']}* · Rule `{best['rule_id']}`")
+    if info.get("best_for"):
+        st.markdown(f"**About {best['architecture']}:** {info['description']}")
 
-    with left_col:
-        st.subheader("🧠 Inference Explanation")
-        st.markdown(f"**Why this fits:** {best['reason']}")
-        st.markdown(f"**Triggered Conditions:** {format_triggered_conditions(best)}")
-        st.markdown(f"**Authoritative Source:** *{best['source']}*")
+    st.subheader("Ranked candidates")
+    st.dataframe(ranking, hide_index=True, use_container_width=True)
+    st.bar_chart(ranking.set_index("Architecture")["Best Priority"])
 
-        if len(fired) > 1:
-            st.markdown("---")
-            st.markdown("**Alternative Matching Rules (Lower Priority):**")
-            for r in fired[1:]:
-                st.markdown(
-                    f"- **{r['architecture']}** (`{r['rule_id']}`, Priority `{r['priority']}`): "
-                    f"{r['reason']} *(Matched: {format_triggered_conditions(r)})*"
-                )
+    with st.expander("🧠 Reasoning trace"):
+        st.markdown("**Your inputs:**")
+        for attr in ATTRIBUTES:
+            st.markdown(f"- {FEATURES[attr]['label']}: `{facts[attr]}`")
+        st.markdown("**Rules that fired (highest priority first):**")
+        for r in fired:
+            st.markdown(
+                f"- `{r['rule_id']}` → **{r['architecture']}** (priority {r['priority']}) "
+                f"when {conditions_text(r)}"
+            )
+        st.markdown(
+            "The engine keeps every matching rule and selects the one with the highest priority. "
+            "Lower-priority matches are shown as alternatives."
+        )
 
-    with right_col:
-        st.subheader(f"📐 {arch_name} Blueprint")
-        if details:
-            st.markdown(f"**Overview:** {details['description']}")
-            st.markdown(f"**Strengths:** {details['pros']}")
-            st.markdown(f"**Trade-offs:** {details['cons']}")
-            st.markdown(f"**Typical Tech Stack:** `{details['stack']}`")
+    st.download_button(
+        "⬇️ Download report (.md)",
+        data=build_report(facts, fired),
+        file_name="architecture_report.md",
+        mime="text/markdown",
+        use_container_width=True,
+    )
 
-# ---------- 7) Knowledge Base Inspector ----------
-st.divider()
-with st.expander("📚 Inspect Full Knowledge Base (`architecture_rules_clean.csv`)", expanded=False):
-    st.dataframe(rules, use_container_width=True, hide_index=True)
+
+def render_knowledge_base():
+    st.title("📚 Knowledge Base")
+    st.caption("The rules the engine uses, from `architecture_rules_clean.csv`.")
+
+    st.subheader("Rules per architecture")
+    st.bar_chart(rules["architecture"].value_counts())
+
+    st.subheader("Browse rules")
+    all_archs = sorted(rules["architecture"].unique())
+    chosen = st.multiselect("Filter by architecture", all_archs, default=all_archs)
+    view = rules[rules["architecture"].isin(chosen)] if chosen else rules
+    st.dataframe(view, hide_index=True, use_container_width=True)
+
+
+# ---------- 6) Navigation ----------
+page = st.sidebar.radio("Navigate", ["🏠 Lobby", "🔍 Advisor", "📚 Knowledge Base"])
+st.sidebar.divider()
+st.sidebar.caption("Rule-based expert system · Built with Streamlit")
+
+if page == "🏠 Lobby":
+    render_lobby()
+elif page == "🔍 Advisor":
+    render_advisor()
+else:
+    render_knowledge_base()
