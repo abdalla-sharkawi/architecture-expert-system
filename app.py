@@ -306,8 +306,9 @@ def apply_preset():
     values = PRESETS[idx]["values"]
     if values:
         for key, value in values.items():
+            if isinstance(value, tuple):   # (English, Arabic) text pairs
+                value = pick(value)
             st.session_state[key] = value
-
 
 # =====================================================================
 # 4) Knowledge base
