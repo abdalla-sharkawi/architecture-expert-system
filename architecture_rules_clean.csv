@@ -1,0 +1,12 @@
+rule_id,priority,architecture,team_size,traffic,independent_scaling,realtime,workload_pattern,domain_complexity,time_to_market,reason,source
+R04,30,Event-Driven,any,any,any,yes,any,any,any,Real-time requirements need event streams,Neal Ford et al. — Software Architecture: The Hard Parts
+R03,20,Microservices,large,any,yes,any,any,any,any,Large team needing independent scaling of components,Sam Newman — Building Microservices
+R10,18,Microservices,large,any,any,no,any,high,any,Complex domain with many bounded contexts,Eric Evans (DDD) & Sam Newman
+R05,15,Modular Monolith,medium,high,no,any,any,any,any,Medium team with high traffic but no need for independent scaling,Sam Newman & Martin Fowler
+R07,15,Serverless,small,any,any,no,spiky,any,any,Spiky load with small ops team favors pay per use,AWS Well-Architected Framework
+R06,12,Modular Monolith,medium,any,yes,any,any,any,any,Start modular and extract services later when needed,Martin Fowler — MonolithFirst
+R09,12,Modular Monolith,large,any,no,no,any,any,any,Large team without scaling needs can still split by modules,Sam Newman — Building Microservices
+R11,12,Modular Monolith,small,high,no,no,any,any,any,Small team with high traffic keeps one deployable and scales vertically,Martin Fowler — MonolithFirst
+R01,10,Monolith,small,low,any,any,any,any,any,Small team with low traffic benefits from simplicity,Martin Fowler — MonolithFirst
+R02,10,Monolith,small,any,any,any,any,any,fast,Fast launch with small team favors a single deployable unit,Martin Fowler — MonolithFirst
+R08,5,Layered,any,low,any,any,any,low,any,Simple domain with low traffic fits classic layers,Buschmann et al. — Pattern-Oriented Software Architecture
