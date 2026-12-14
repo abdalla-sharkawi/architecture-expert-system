@@ -7,27 +7,29 @@ st.set_page_config(
     layout="wide",
 )
 
-# ---------- 1) Input Features ----------
+# =====================================================================
+# 1) Input features (the 5 driver questions; team and traffic are numeric)
+# =====================================================================
 FEATURES = {
     "team_size": {
-        "label": "1. Engineering Team Size",
-        "help": "Total number of developers working on the system. Larger teams often need decoupled codebases to avoid merge conflicts.",
+        "label": "Team size (category)",
+        "help": "Derived automatically from the number of developers you enter.",
         "options": {
             "small": "Small (1–5 developers)",
             "medium": "Medium (6–20 developers)",
-            "large": "Large (20+ developers / multiple squads)",
+            "large": "Large (20+ developers)",
         },
     },
     "traffic": {
-        "label": "2. Expected Traffic Volume",
-        "help": "Overall request load and concurrency expected in production.",
+        "label": "Traffic level (category)",
+        "help": "Derived automatically from the peak requests per second you enter.",
         "options": {
-            "low": "Low / Moderate (internal tools, early-stage apps)",
-            "high": "High (consumer-scale traffic, heavy concurrent load)",
+            "low": "Low (under 100 requests/second)",
+            "high": "High (100 requests/second or more)",
         },
     },
     "independent_scaling": {
-        "label": "3. Independent Component Scaling",
+        "label": "Independent component scaling",
         "help": "Whether specific modules need to scale independently from the rest of the application.",
         "options": {
             "yes": "Yes — individual services must scale independently",
@@ -35,7 +37,7 @@ FEATURES = {
         },
     },
     "realtime": {
-        "label": "4. Real-Time / Event-Driven Needs",
+        "label": "Real-time / event-driven needs",
         "help": "Whether the system relies on instant updates, live notifications, or asynchronous event pipelines.",
         "options": {
             "yes": "Yes — requires low-latency event streams or live updates",
@@ -43,15 +45,15 @@ FEATURES = {
         },
     },
     "workload_pattern": {
-        "label": "5. Traffic & Workload Pattern",
+        "label": "Traffic & workload pattern",
         "help": "How predictable your traffic is over time. Spiky workloads benefit from pay-per-use infrastructure.",
         "options": {
-            "steady": "Steady / Predictable (consistent daily usage)",
-            "spiky": "Spiky / Unpredictable (flash sales, bursts, idle periods)",
+            "steady": "Steady / predictable (consistent daily usage)",
+            "spiky": "Spiky / unpredictable (flash sales, bursts, idle periods)",
         },
     },
     "domain_complexity": {
-        "label": "6. Business Domain Complexity",
+        "label": "Business domain complexity",
         "help": "Number of distinct business workflows, rules, and bounded contexts.",
         "options": {
             "low": "Low (straightforward CRUD, simple business rules)",
@@ -59,7 +61,7 @@ FEATURES = {
         },
     },
     "time_to_market": {
-        "label": "7. Target Time-to-Market",
+        "label": "Target time-to-market",
         "help": "How urgently the initial version needs to launch.",
         "options": {
             "fast": "Fast (MVP / rapid launch is the top priority)",
@@ -68,8 +70,11 @@ FEATURES = {
     },
 }
 ATTRIBUTES = list(FEATURES.keys())
+DRIVER_ATTRIBUTES = [a for a in ATTRIBUTES if a not in ("team_size", "traffic")]
 
-# ---------- 2) Architecture Knowledge for the Lobby ----------
+# =====================================================================
+# 2) Architecture knowledge (used by the Lobby and the Advisor)
+# =====================================================================
 ARCHITECTURES = {
     "Monolith": {
         "icon": "🧱",
@@ -136,8 +141,9 @@ COMPARISON = pd.DataFrame([
     {"Architecture": "Serverless", "Ideal Team": "Small–Medium", "Scaling": "Automatic per function", "Operational Complexity": "Medium", "Deployment": "Cloud functions", "Time-to-Market": "Fast"},
 ])
 
-
-# ---------- 3) Knowledge Base ----------
+# =====================================================================
+# 3) Knowledge base
+# =====================================================================
 @st.cache_data
 def load_rules():
     rules = pd.read_csv("architecture_rules_clean.csv", dtype=str)
@@ -147,8 +153,9 @@ def load_rules():
 
 rules = load_rules()
 
-
-# ---------- 4) Inference Engine ----------
+# =====================================================================
+# 4) Inference engine
+# =====================================================================
 def rule_matches(rule, facts):
     for attr in ATTRIBUTES:
         condition = rule[attr]
@@ -186,10 +193,30 @@ def build_ranking(fired):
     return df.sort_values("Best Priority", ascending=False).reset_index(drop=True)
 
 
-def build_report(facts, fired):
+def to_categories(developers, requests_per_second):
+    if developers <= 5:
+        team = "small"
+    elif developers <= 20:
+        team = "medium"
+    else:
+        team = "large"
+    traffic = "low" if requests_per_second < 100 else "high"
+    return team, traffic
+
+
+def build_report(meta, facts, fired):
     best = fired[0]
-    lines = ["# Architecture Recommendation Report", "", "## Project Profile"]
-    for attr in ATTRIBUTES:
+    lines = [
+        f"# Architecture Recommendation: {meta['name'] or 'Untitled Project'}",
+        "",
+        "## Project Description",
+        meta["description"] or "_No description provided._",
+        "",
+        "## Project Profile",
+        f"- Number of developers: {meta['developers']}",
+        f"- Peak requests per second: {meta['rps']}",
+    ]
+    for attr in DRIVER_ATTRIBUTES:
         lines.append(f"- {FEATURES[attr]['label']}: {FEATURES[attr]['options'][facts[attr]]}")
     lines += [
         "",
@@ -212,7 +239,9 @@ def build_report(facts, fired):
     return "\n".join(lines)
 
 
-# ---------- 5) Pages ----------
+# =====================================================================
+# 5) Pages
+# =====================================================================
 def render_lobby():
     st.title("🏗️ Software Architecture Advisor")
     st.markdown(
@@ -228,7 +257,7 @@ def render_lobby():
 
     st.subheader("How it works")
     s1, s2, s3 = st.columns(3)
-    s1.markdown("**1. Describe your project**\n\nAnswer seven questions about team, traffic, and requirements.")
+    s1.markdown("**1. Describe your project**\n\nEnter your team size, traffic, and requirements.")
     s2.markdown("**2. Run the engine**\n\nThe rules that match your profile are identified and ranked by priority.")
     s3.markdown("**3. Understand the result**\n\nSee the recommendation, the reasoning, the alternatives, and download a report.")
 
@@ -255,32 +284,73 @@ def render_lobby():
 
 def render_advisor():
     st.title("🔍 Architecture Advisor")
-    st.caption("Answer the seven questions, then run the inference engine.")
+    st.caption("Describe your project, answer the questions, then run the engine.")
 
     with st.form("advisor_form"):
+        st.subheader("1. Project information")
+        name = st.text_input("Project name", placeholder="e.g. Campus Food Delivery App")
+        description = st.text_area(
+            "Describe your project",
+            placeholder="What does it do? Who uses it? What is the hardest part?",
+            height=110,
+        )
+
+        c1, c2 = st.columns(2)
+        developers = c1.number_input(
+            "Number of developers", min_value=1, max_value=500, value=4, step=1,
+            help="Up to 5 is small, 6 to 20 is medium, more than 20 is large.",
+        )
+        rps = c2.number_input(
+            "Expected peak requests per second", min_value=0, max_value=1_000_000, value=20, step=10,
+            help="Under 100 is low, 100 or more is high.",
+        )
+
+        st.subheader("2. Architecture drivers")
         cols = st.columns(2)
-        facts = {}
-        for i, attr in enumerate(ATTRIBUTES):
-            meta = FEATURES[attr]
+        selections = {}
+        for i, attr in enumerate(DRIVER_ATTRIBUTES):
+            meta_attr = FEATURES[attr]
             with cols[i % 2]:
-                facts[attr] = st.selectbox(
-                    label=meta["label"],
-                    options=list(meta["options"].keys()),
-                    format_func=lambda key, opts=meta["options"]: opts[key],
-                    help=meta["help"],
+                selections[attr] = st.selectbox(
+                    label=meta_attr["label"],
+                    options=list(meta_attr["options"].keys()),
+                    format_func=lambda key, opts=meta_attr["options"]: opts[key],
+                    help=meta_attr["help"],
                     key=f"f_{attr}",
                 )
+
         submitted = st.form_submit_button("🔍 Analyze", type="primary", use_container_width=True)
 
     if submitted:
-        st.session_state["result"] = {"facts": facts, "fired": infer(facts)}
+        team, traffic = to_categories(developers, rps)
+        facts = {"team_size": team, "traffic": traffic, **selections}
+        meta = {
+            "name": name.strip(),
+            "description": description.strip(),
+            "developers": int(developers),
+            "rps": int(rps),
+        }
+        st.session_state["result"] = {"facts": facts, "fired": infer(facts), "meta": meta}
 
     result = st.session_state.get("result")
     if result is None:
-        st.info("Fill in your project profile and press **Analyze**.")
+        st.info("Enter your project information and press **Analyze**.")
         return
 
-    facts, fired = result["facts"], result["fired"]
+    facts, fired, meta = result["facts"], result["fired"], result["meta"]
+
+    st.header(f"📁 {meta['name'] or 'Untitled Project'}")
+    if meta["description"]:
+        st.markdown(f"> {meta['description']}")
+
+    with st.expander("🔄 How your inputs were interpreted", expanded=True):
+        st.table(pd.DataFrame([
+            {"Input": "Number of developers", "Your value": meta["developers"],
+             "Engine value": f"team_size = {facts['team_size']}"},
+            {"Input": "Peak requests per second", "Your value": meta["rps"],
+             "Engine value": f"traffic = {facts['traffic']}"},
+        ]))
+
     if not fired:
         st.warning(
             "⚠️ No rule matches this exact profile. Add a rule to "
@@ -301,7 +371,7 @@ def render_advisor():
 
     st.markdown(f"**Why this fits:** {best['reason']}")
     st.markdown(f"**Source:** *{best['source']}* · Rule `{best['rule_id']}`")
-    if info.get("best_for"):
+    if info.get("description"):
         st.markdown(f"**About {best['architecture']}:** {info['description']}")
 
     st.subheader("Ranked candidates")
@@ -309,7 +379,7 @@ def render_advisor():
     st.bar_chart(ranking.set_index("Architecture")["Best Priority"])
 
     with st.expander("🧠 Reasoning trace"):
-        st.markdown("**Your inputs:**")
+        st.markdown("**Engine inputs:**")
         for attr in ATTRIBUTES:
             st.markdown(f"- {FEATURES[attr]['label']}: `{facts[attr]}`")
         st.markdown("**Rules that fired (highest priority first):**")
@@ -325,7 +395,7 @@ def render_advisor():
 
     st.download_button(
         "⬇️ Download report (.md)",
-        data=build_report(facts, fired),
+        data=build_report(meta, facts, fired),
         file_name="architecture_report.md",
         mime="text/markdown",
         use_container_width=True,
@@ -346,7 +416,9 @@ def render_knowledge_base():
     st.dataframe(view, hide_index=True, use_container_width=True)
 
 
-# ---------- 6) Navigation ----------
+# =====================================================================
+# 6) Navigation
+# =====================================================================
 page = st.sidebar.radio("Navigate", ["🏠 Lobby", "🔍 Advisor", "📚 Knowledge Base"])
 st.sidebar.divider()
 st.sidebar.caption("Rule-based expert system · Built with Streamlit")
