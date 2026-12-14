@@ -1,17 +1,26 @@
 import pandas as pd
 import streamlit as st
+from engine import load_rules, infer, to_categories, ATTRIBUTES
 
 st.set_page_config(page_title="Software Architecture Advisor", page_icon="🏗️", layout="wide")
 
 # =====================================================================
-# 0) Language selector (sidebar) and helpers
+# 0) Language selector and helpers
 # =====================================================================
 LANG_CHOICE = st.sidebar.radio("Language / اللغة", ["English", "العربية"], horizontal=True)
 LANG = "ar" if LANG_CHOICE == "العربية" else "en"
 
 if LANG == "ar":
     st.markdown(
-        "<style>.stApp, .stMarkdown, label, p, li {direction: rtl; text-align: right;}</style>",
+        """
+        <style>
+        .stApp, .stMarkdown, label, p, li, h1, h2, h3 {direction: rtl; text-align: right;}
+        [data-testid="stMarkdownContainer"] code {
+            direction: ltr; unicode-bidi: isolate; display: inline-block;
+        }
+        [data-testid="stMarkdownContainer"] bdi {unicode-bidi: isolate;}
+        </style>
+        """,
         unsafe_allow_html=True,
     )
 
@@ -22,12 +31,17 @@ def T(en, ar):
 
 
 def pick(pair):
-    """Pick the English or Arabic item from a (en, ar) tuple."""
+    """Pick the Arabic or English item from an (en, ar) tuple."""
     return pair[1] if LANG == "ar" else pair[0]
 
 
+def ltr(text):
+    """Wrap an English term so it stays left-to-right inside Arabic sentences."""
+    return f'<bdi dir="ltr">{text}</bdi>'
+
+
 # =====================================================================
-# 1) Input features. Keys match the columns in architecture_rules_clean.csv
+# 1) Input features (keys match the columns in architecture_rules_clean.csv)
 # =====================================================================
 FEATURES = {
     "team_size": {
@@ -100,7 +114,6 @@ FEATURES = {
         },
     },
 }
-ATTRIBUTES = list(FEATURES.keys())
 DRIVER_ATTRIBUTES = [a for a in ATTRIBUTES if a not in ("team_size", "traffic")]
 
 # =====================================================================
@@ -243,11 +256,13 @@ ARCH = {
         },
     },
 }
+
+# Plain-language explanations for non-technical readers
 SIMPLE = {
     "Monolith": {
         "en": {
             "one_line": "Everything lives in one app, built and deployed together.",
-            "analogy": "Like one restaurant where the kitchen, the bar, and the bakery share one room. Easy to run when it is small, but crowded when it gets busy.",
+            "analogy": "Like one restaurant where the kitchen, the bar, and the bakery share one room. Easy to run when small, but crowded when busy.",
         },
         "ar": {
             "one_line": "كل شيء موجود في تطبيق واحد يُبنى وينشر معاً.",
@@ -257,7 +272,7 @@ SIMPLE = {
     "Modular Monolith": {
         "en": {
             "one_line": "Still one app, but split into separate rooms with clear doors between them.",
-            "analogy": "Like one building that has separate rooms for the kitchen, bar, and bakery. Each room has its own job and does not walk into the others' space.",
+            "analogy": "Like one building with separate rooms for the kitchen, bar, and bakery. Each room has its own job and does not walk into the others' space.",
         },
         "ar": {
             "one_line": "ما زال تطبيقاً واحداً، لكنه مقسم إلى أقسام منفصلة لها حدود واضحة.",
@@ -277,7 +292,7 @@ SIMPLE = {
     "Microservices": {
         "en": {
             "one_line": "The app is cut into many small services, and each one runs on its own.",
-            "analogy": "Like a shopping mall with many independent shops. If the bakery gets busy, you add more bakers without touching the pharmacy. But the shops must coordinate, which takes effort.",
+            "analogy": "Like a shopping mall with many independent shops. If the bakery gets busy, you add bakers without touching the pharmacy. But the shops must coordinate, which takes effort.",
         },
         "ar": {
             "one_line": "يُقسم التطبيق إلى خدمات صغيرة كثيرة، وكل خدمة تعمل بشكل مستقل.",
@@ -296,7 +311,7 @@ SIMPLE = {
     },
     "Serverless": {
         "en": {
-            "one_line": "You do not run any servers. Small pieces of code run only when needed, and you pay per use.",
+            "one_line": "You run no servers. Small pieces of code run only when needed, and you pay per use.",
             "analogy": "Like calling a taxi instead of owning a car. You pay only for each trip, and the company takes care of the vehicle.",
         },
         "ar": {
@@ -306,9 +321,28 @@ SIMPLE = {
     },
 }
 
+# Architecture diagrams (labels kept in English for Graphviz reliability)
+DIAGRAMS = {
+    "Monolith": 'digraph G { rankdir=LR; node [shape=box, style=rounded];'
+                ' subgraph cluster_app { label="One deployable app"; UI; Orders; Catalog; }'
+                ' DB [shape=cylinder, label="One database"];'
+                ' UI -> Orders; UI -> Catalog; Orders -> DB; Catalog -> DB; }',
+    "Modular Monolith": 'digraph G { rankdir=LR; node [shape=box, style=rounded];'
+                ' subgraph cluster_app { label="One deployable app"; Catalog; Orders; Payments; }'
+                ' Orders -> Payments [label="public API"]; Catalog -> Orders [label="public API"]; }',
+    "Layered": 'digraph G { rankdir=TB; node [shape=box, style=rounded];'
+               ' Presentation -> Business -> Data -> DB [shape=cylinder]; }',
+    "Microservices": 'digraph G { rankdir=LR; node [shape=box, style=rounded];'
+                     ' GW [label="API Gateway"]; GW -> Accounts; GW -> Video; GW -> Recs;'
+                     ' Accounts -> DB1 [label="own DB"]; Video -> DB2 [label="own DB"]; Recs -> DB3 [label="own DB"]; }',
+    "Event-Driven": 'digraph G { rankdir=LR; node [shape=box, style=rounded];'
+                    ' Producer -> Broker [label="publish event"];'
+                    ' Broker -> Matching [label="subscribe"]; Broker -> Pricing; Broker -> Notify; }',
+    "Serverless": 'digraph G { rankdir=LR; node [shape=box, style=rounded];'
+                  ' Request -> Func1 [label="trigger"]; Func1 -> Storage [shape=cylinder];'
+                  ' Upload -> Func2 [label="trigger"]; }',
+}
 
-def simple_text(name):
-    return SIMPLE[name][LANG]
 
 def arch_name(name):
     return f"{name} ({ARCH_AR_NAME[name]})" if LANG == "ar" else name
@@ -318,8 +352,12 @@ def arch_text(name, key):
     return ARCH[name][LANG][key]
 
 
+def simple_text(name):
+    return SIMPLE[name][LANG]
+
+
 # =====================================================================
-# 3) Example projects (presets) for quick demos
+# 3) Example projects
 # =====================================================================
 PRESETS = [
     {"label": ("— Choose an example —", "— اختر مثالاً —"), "values": None},
@@ -371,62 +409,34 @@ def apply_preset():
     values = PRESETS[idx]["values"]
     if values:
         for key, value in values.items():
-            if isinstance(value, tuple):   # (English, Arabic) text pairs
+            if isinstance(value, tuple):  # (English, Arabic) text pair
                 value = pick(value)
             st.session_state[key] = value
 
+
 # =====================================================================
-# 4) Knowledge base
+# 4) Knowledge base (loaded through engine.py)
 # =====================================================================
 @st.cache_data
-def load_rules():
-    rules = pd.read_csv("architecture_rules_clean.csv", dtype=str)
-    rules["priority"] = rules["priority"].astype(int)
-    return rules
+def get_rules():
+    return load_rules()
 
 
-rules = load_rules()
+rules = get_rules()
 
 
 # =====================================================================
-# 5) Inference engine
+# 5) Analysis helpers
 # =====================================================================
-def rule_matches(rule, facts):
-    for attr in ATTRIBUTES:
-        condition = rule[attr]
-        if condition == "any":
-            continue
-        if facts.get(attr) != condition:
-            return False
-    return True
-
-
-def infer(facts):
-    fired = [rule for _, rule in rules.iterrows() if rule_matches(rule, facts)]
-    fired.sort(key=lambda r: r["priority"], reverse=True)
-    return fired
-
-
-def to_categories(developers, rps):
-    if developers <= 5:
-        team = "small"
-    elif developers <= 20:
-        team = "medium"
-    else:
-        team = "large"
-    traffic = "low" if rps < 100 else "high"
-    return team, traffic
-
-
 def what_if(facts, best_arch):
-    """Find single changes to the profile that would change the top recommendation."""
+    """Single-attribute changes that would change the top recommendation."""
     changes = []
     for attr in ATTRIBUTES:
         for value in FEATURES[attr]["options"]:
             if value == facts[attr]:
                 continue
             trial = {**facts, attr: value}
-            fired = infer(trial)
+            fired = infer(rules, trial)
             if fired and fired[0]["architecture"] != best_arch:
                 changes.append((attr, value, fired[0]["architecture"]))
     return changes
@@ -526,6 +536,8 @@ def render_home():
                  "افتح أي نمط لتعرف ما هو، ومتى يناسب، وما هي مقايضاته."))
     for name in ARCH:
         with st.expander(f"{ARCH[name]['icon']} {arch_name(name)}: {arch_text(name, 'summary')}"):
+            st.info(f"💡 {simple_text(name)['one_line']}\n\n🔍 {simple_text(name)['analogy']}")
+            st.graphviz_chart(DIAGRAMS[name])
             st.markdown(arch_text(name, "description"))
             st.markdown(f"**{T('Best for', 'الأنسب لـ')}:** {arch_text(name, 'best_for')}")
             left, right = st.columns(2)
@@ -609,7 +621,7 @@ def render_advisor():
         facts = {"team_size": team, "traffic": traffic, **selections}
         meta = {"name": name.strip(), "description": description.strip(),
                 "developers": int(developers), "rps": int(rps)}
-        st.session_state["result"] = {"facts": facts, "fired": infer(facts), "meta": meta}
+        st.session_state["result"] = {"facts": facts, "fired": infer(rules, facts), "meta": meta}
 
     result = st.session_state.get("result")
     if result is None:
@@ -645,6 +657,11 @@ def render_advisor():
 
     st.success(f"{ARCH[arch]['icon']} **{T('Recommended architecture', 'البنية الموصى بها')}: {arch_name(arch)}**")
 
+    st.info(
+        f"**💡 {T('In simple words', 'بكلمات بسيطة')}:** {simple_text(arch)['one_line']}\n\n"
+        f"**🔍 {T('Think of it like', 'تخيله كأنه')}:** {simple_text(arch)['analogy']}"
+    )
+
     m1, m2, m3 = st.columns(3)
     m1.metric(T("Top priority", "أعلى أولوية"), int(best["priority"]))
     m2.metric(T("Matching rules", "القواعد المنطبقة"), len(fired))
@@ -654,13 +671,12 @@ def render_advisor():
     st.markdown(f"**{T('Source', 'المرجع')}:** *{best['source']}* · {T('Rule', 'القاعدة')} `{best['rule_id']}`")
     st.markdown(f"**{T('About this pattern', 'عن هذا النمط')}:** {arch_text(arch, 'description')}")
     st.markdown(f"**{T('Best for', 'الأنسب لـ')}:** {arch_text(arch, 'best_for')}")
+    st.graphviz_chart(DIAGRAMS[arch])
 
-    # ----- Ranked candidates -----
     st.subheader(T("Ranked candidates", "ترتيب البنى المرشحة"))
     st.dataframe(ranking, hide_index=True, use_container_width=True)
     st.bar_chart(ranking.set_index(rcols[0])[rcols[1]])
 
-    # ----- What would change the answer -----
     st.subheader(T("🧭 What would change this recommendation?", "🧭 ماذا يغيّر هذه التوصية؟"))
     st.caption(T(
         "Each line shows one change to your answers that would lead the engine to a different architecture.",
@@ -677,7 +693,6 @@ def render_advisor():
                 f"*{pick(FEATURES[attr]['options'][value])}* → **{arch_name(new_arch)}**"
             )
 
-    # ----- Practical checklist -----
     st.subheader(T("✅ Next steps for your team", "✅ الخطوات التالية لفريقك"))
     steps_en = [
         "Write the decision and its reasons in an Architecture Decision Record (ADR).",
@@ -694,7 +709,6 @@ def render_advisor():
     for s in (steps_ar if LANG == "ar" else steps_en):
         st.markdown(f"- {s}")
 
-    # ----- Reasoning trace -----
     with st.expander("🧠 " + T("Reasoning trace", "تتبع الاستدلال")):
         st.markdown(f"**{T('Engine inputs', 'مدخلات المحرك')}:**")
         for attr in ATTRIBUTES:
