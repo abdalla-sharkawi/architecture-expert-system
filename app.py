@@ -181,7 +181,7 @@ def inject_lobby_theme(is_rtl: bool):
             font-weight: 700 !important;
         }}
 
-        /* Hero Banner Card */
+        /* Home-Only Hero Banner Card */
         .lobby-hero {{
             background: linear-gradient(135deg, rgba(22, 38, 66, 0.78) 0%, rgba(14, 26, 48, 0.86) 100%);
             border: 1px solid rgba(56, 189, 248, 0.28);
@@ -208,7 +208,29 @@ def inject_lobby_theme(is_rtl: bool):
             margin: 0;
         }}
 
-        /* 3 Centered KPI Cards */
+        /* Compact Header for Inner Pages */
+        .page-sub-header {{
+            margin: 0.1rem 0 1rem 0;
+            padding-bottom: 0.65rem;
+            border-bottom: 1px solid rgba(56, 189, 248, 0.18);
+        }}
+        .page-sub-title {{
+            font-size: 1.48rem;
+            font-weight: 700;
+            color: #f8fafc;
+            margin: 0 0 0.2rem 0;
+        }}
+        .page-sub-title span {{
+            color: #38bdf8;
+            margin-inline-end: 0.45rem;
+        }}
+        .page-sub-desc {{
+            font-size: 0.92rem;
+            color: #94a3b8;
+            margin: 0;
+        }}
+
+        /* 3 Centered KPI Cards (Home Only) */
         .kpi-card {{
             background: linear-gradient(180deg, rgba(22, 38, 66, 0.72) 0%, rgba(13, 24, 44, 0.84) 100%);
             border: 1px solid rgba(56, 189, 248, 0.24);
@@ -1126,9 +1148,10 @@ st.session_state.setdefault("nav_choice", PAGES[0])
 
 
 # =====================================================================
-# 8) Shared Lobby Header & Distinct Page Views
+# 8) Headers & Distinct Page Views
 # =====================================================================
 def render_lobby_header():
+    """Shown ONLY on the Home page."""
     st.markdown(
         f"""
         <div class="lobby-hero">
@@ -1167,8 +1190,21 @@ def render_lobby_header():
         )
 
 
+def render_page_header(icon: str, title: str, subtitle: str):
+    """Compact header for inner pages (Advisor, Project Idea, Knowledge Base, Glossary)."""
+    st.markdown(
+        f"""
+        <div class="page-sub-header">
+            <div class="page-sub-title"><span>{icon}</span>{title}</div>
+            <p class="page-sub-desc">{subtitle}</p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
 def render_home():
-    """Lobby Introduction Page."""
+    """Lobby Introduction Page (Only page with Hero Banner + 3 KPI Cards)."""
     render_lobby_header()
 
     st.markdown(
@@ -1223,8 +1259,13 @@ def render_home():
 
 
 def render_advisor():
-    """Interactive Architecture Advisor Tool (Mockup Main Screen)."""
-    render_lobby_header()
+    """Interactive Architecture Advisor Tool."""
+    render_page_header(
+        "▶",
+        T("Architecture Advisor | مستشار البنية البرمجية", "مستشار البنية البرمجية | Architecture Advisor"),
+        T("Enter your project parameters below to get a rule-based architecture recommendation.",
+          "أدخل بيانات مشروعك بالأسفل للحصول على التوصية المعمارية المناسبة مع التعليل."),
+    )
 
     st.session_state.setdefault("preset_idx", 0)
     st.selectbox(
@@ -1402,11 +1443,16 @@ def render_advisor():
 
 
 def render_encyclopedia_and_idea():
-    render_lobby_header()
+    render_page_header(
+        "▤",
+        T("Project Idea & A–Z Architecture Guide", "فكرة المشروع ودليل المعماريات الشامل"),
+        T("Understand the expert system design and explore every software architecture from A to Z.",
+          "تعرف على فكرة النظام الخبير وتصفح شرح جميع الأنماط المعمارية الستة من الألف إلى الياء."),
+    )
     st.markdown(
         f"""<div class="ui-card">
         <span class="ui-badge">{T("PROJECT CONCEPT", "فكرة المشروع")}</span>
-        <h3>{T("Why this Expert System exists", "لماذا بنينا هذا النظام الخبير؟")}</h3>
+        <h4>{T("Why this Expert System exists", "لماذا بنينا هذا النظام الخبير؟")}</h4>
         <p>{T(
             "Choosing the wrong software architecture early on either over-engineers a simple MVP (wasting months on Microservices) or creates a tangled Monolith that cannot scale. "
             "This project encodes proven software engineering heuristics (Fowler, Newman, DDD) into an explainable Rule-Based Expert System.",
@@ -1458,8 +1504,12 @@ def render_encyclopedia_and_idea():
 
 
 def render_knowledge_base():
-    render_lobby_header()
-    st.markdown(f'<div class="section-step-title"><span>⛁</span>{T("Knowledge Base (architecture_rules_clean.csv)", "قاعدة المعرفة")}</div>', unsafe_allow_html=True)
+    render_page_header(
+        "⛁",
+        T("Knowledge Base | قاعدة المعرفة", "قاعدة المعرفة | Knowledge Base"),
+        T("Inspect, filter, and export the declarative IF-THEN rules from architecture_rules_clean.csv.",
+          "استعرض وفلتر وصدّر قواعد القرار المخزنة في ملف architecture_rules_clean.csv."),
+    )
     st.bar_chart(rules["architecture"].value_counts())
     all_archs = sorted(rules["architecture"].unique())
     chosen = st.multiselect(T("Filter by architecture", "فلترة حسب النمط"), all_archs, default=all_archs)
@@ -1474,8 +1524,12 @@ def render_knowledge_base():
 
 
 def render_glossary():
-    render_lobby_header()
-    st.markdown(f'<div class="section-step-title"><span>ⓘ</span>{T("Software Architecture & KRR Glossary", "قاموس المصطلحات")}</div>', unsafe_allow_html=True)
+    render_page_header(
+        "ⓘ",
+        T("Glossary | قاموس المصطلحات", "قاموس المصطلحات | Glossary"),
+        T("Key software architecture and rule-based expert system terms.",
+          "أهم مصطلحات هندسة البرمجيات والنظم الخبيرة القائمة على القواعد."),
+    )
     terms = [
         ("Monolith", "تطبيق متكامل", "One application deployed as a single unit.", "تطبيق واحد يُنشر كوحدة واحدة."),
         ("Modular Monolith", "تطبيق واحد معياري", "A monolith with strict internal module boundaries.", "تطبيق واحد بحدود صارمة بين وحداته الداخلية."),
