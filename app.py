@@ -243,7 +243,72 @@ ARCH = {
         },
     },
 }
+SIMPLE = {
+    "Monolith": {
+        "en": {
+            "one_line": "Everything lives in one app, built and deployed together.",
+            "analogy": "Like one restaurant where the kitchen, the bar, and the bakery share one room. Easy to run when it is small, but crowded when it gets busy.",
+        },
+        "ar": {
+            "one_line": "كل شيء موجود في تطبيق واحد يُبنى وينشر معاً.",
+            "analogy": "مثل مطعم واحد تعمل فيه المطبخ والبار والمخبز داخل غرفة واحدة. سهل الإدارة عندما يكون صغيراً، لكنه يزدحم عندما يكثر الزبائن.",
+        },
+    },
+    "Modular Monolith": {
+        "en": {
+            "one_line": "Still one app, but split into separate rooms with clear doors between them.",
+            "analogy": "Like one building that has separate rooms for the kitchen, bar, and bakery. Each room has its own job and does not walk into the others' space.",
+        },
+        "ar": {
+            "one_line": "ما زال تطبيقاً واحداً، لكنه مقسم إلى أقسام منفصلة لها حدود واضحة.",
+            "analogy": "مثل مبنى واحد فيه غرف منفصلة للمطبخ والبار والمخبز. لكل غرفة عملها الخاص، ولا تدخل إلى مساحة الغرف الأخرى.",
+        },
+    },
+    "Layered": {
+        "en": {
+            "one_line": "Work is organized in floors: each floor only talks to the floor below it.",
+            "analogy": "Like a company with a reception floor, a managers floor, and a storage floor. Requests go down one floor at a time, and answers come back up.",
+        },
+        "ar": {
+            "one_line": "العمل منظم في طوابق: كل طابق يتعامل فقط مع الطابق الذي تحته.",
+            "analogy": "مثل شركة فيها طابق للاستقبال، وطابق للمديرين، وطابق للمستودع. الطلبات تنزل طابقاً بعد طابق، والردود تصعد بالترتيب.",
+        },
+    },
+    "Microservices": {
+        "en": {
+            "one_line": "The app is cut into many small services, and each one runs on its own.",
+            "analogy": "Like a shopping mall with many independent shops. If the bakery gets busy, you add more bakers without touching the pharmacy. But the shops must coordinate, which takes effort.",
+        },
+        "ar": {
+            "one_line": "يُقسم التطبيق إلى خدمات صغيرة كثيرة، وكل خدمة تعمل بشكل مستقل.",
+            "analogy": "مثل مجمع تجاري فيه محلات مستقلة. إذا ازدحم المخبز تضيف خبازين دون أن تمس الصيدلية. لكن المحلات تحتاج إلى تنسيق، وهذا يتطلب جهداً.",
+        },
+    },
+    "Event-Driven": {
+        "en": {
+            "one_line": "Parts of the app announce what happened, and interested parts react on their own.",
+            "analogy": "Like a notice board in an office. Someone posts 'the order is ready', and whoever needs to know reacts. Nobody has to wait for anyone else.",
+        },
+        "ar": {
+            "one_line": "أجزاء التطبيق تعلن ما حدث، والأجزاء المهتمة تتفاعل معه من تلقاء نفسها.",
+            "analogy": "مثل لوحة إعلانات في مكتب. أحدهم يعلّق 'الطلب جاهز'، ومن يحتاج الخبر يتصرف بناءً عليه. لا أحد ينتظر أحداً.",
+        },
+    },
+    "Serverless": {
+        "en": {
+            "one_line": "You do not run any servers. Small pieces of code run only when needed, and you pay per use.",
+            "analogy": "Like calling a taxi instead of owning a car. You pay only for each trip, and the company takes care of the vehicle.",
+        },
+        "ar": {
+            "one_line": "لا تشغّل أي خوادم. قطع صغيرة من الكود تعمل فقط عند الحاجة، وتدفع حسب الاستخدام.",
+            "analogy": "مثل طلب سيارة أجرة بدلاً من امتلاك سيارة. تدفع فقط مقابل كل رحلة، والشركة تتولى الصيانة.",
+        },
+    },
+}
 
+
+def simple_text(name):
+    return SIMPLE[name][LANG]
 
 def arch_name(name):
     return f"{name} ({ARCH_AR_NAME[name]})" if LANG == "ar" else name
